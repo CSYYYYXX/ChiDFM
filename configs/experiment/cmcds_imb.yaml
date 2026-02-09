@@ -1,0 +1,98 @@
+# @package _global_
+# CMCDS-IMB Experiment Configuration
+# Experiment 1: unconditional generation, verify whether model can learn imbalanced R:S = 7:3 distribution
+
+defaults:
+    - override /dataset: cmcds_imb
+    - override /model: discrete
+    - override /train: train_default
+    - override /sample: sample_default
+
+general:
+    name: 'cmcds_imb'
+    gpus: 1
+    wandb: 'online'
+    resume: null
+    test_only: null
+    check_val_every_n_epochs: 100
+    sample_every_val: 1
+    samples_to_generate: 100
+    samples_to_save: 20
+    chains_to_save: 5
+    final_model_samples_to_generate: 500
+    final_model_samples_to_save: 100
+    final_model_chains_to_save: 10
+    num_sanity_val_steps: 0
+    # Unconditional generation (Experiment 1)
+    conditional: False
+    target: null
+    guidance_weight: 1.0
+    cond_drop_prob: 0.0
+
+train:
+    n_epochs: 5000
+    batch_size: 64
+    save_model: True
+    lr: 1e-4
+    weight_decay: 1e-12
+
+sample:
+    sample_steps: 500
+    time_distortion: 'polydec'
+    omega: 0.05
+    eta: 0
+
+model:
+    n_layers: 8
+    rrwp_steps: 16
+    extra_features: 'rrwp'
+    
+    hidden_mlp_dims:
+        X: 256
+        E: 128
+        y: 256
+    
+    hidden_dims:
+        dx: 256
+        de: 64
+        dy: 128
+        n_head: 8
+        dim_ffX: 256
+        dim_ffE: 128
+        dim_ffy: 256
+
+    # CLG configuration
+    use_clg: True
+    clg:
+        z_dim: 4
+        z_embed_dim: 32
+        clg_hidden_dim: 128
+        time_embed_dim: 32
+        cond_embed_dim: 128
+        raw_cond_dim: 224    # cmcds_imb uses 224-dim condition
+        feedback_scale: 0.1
+        stereo_scale: 5.0    # stereo_bias scaling factor, enhances CLG chirality control
+    
+    # ========================================
+    # Stereo Channel configuration
+    # ========================================
+    # When use_stereo_channel=True:
+    #   - S_t participates as an independent channel in Transformer self-attention (XESy Transformer)
+    #   - S has an independent update path in each Transformer layer
+    use_stereo_channel: True   # Enable full S channel
+    hidden_dim_S: 32           # S channel hidden dimension
+    dim_ffS: 64                # S channel FFN dimension
+    stereo_influence_scale: 0.1  # Influence weight of S on X (smaller = less influence, preserves topology quality)
+    
+    # Legacy: old bidirectional coupling method
+    use_feedback: False
+    stereo_embed_dim: 32
+    
+    # ChiralStereoHead - disabled for unconditional generation
+    # Because ChiralStereoHead requires condition c to control chirality direction
+    # For unconditional generation, use standard mlp_out_S to learn R/S distribution from data
+    use_chiral_head: False
+    
+    # Loss weights
+    lambda_prior: 1.0        # ZPriorNet loss weight (increased to learn R/S distribution)
+    lambda_stereo: 5.0       # Stereo prediction loss weight

@@ -1,0 +1,94 @@
+# @package _global_
+# CMCDS Ablation experiment: Standard MLP head
+# Use standard MLP head (disable conditional R/S scores, chiral_scale=0)
+
+defaults:
+    - override /dataset: cmcds
+    - override /model: discrete
+    - override /train: train_default
+    - override /sample: sample_default
+
+general:
+    name: 'cmcds_ablation_standard_mlp'
+    gpus: 1
+    wandb: 'disabled'
+    resume: null
+    test_only: null
+    check_val_every_n_epochs: 50
+    sample_every_val: 1
+    samples_to_generate: 100
+    samples_to_save: 20
+    chains_to_save: 5
+    final_model_samples_to_generate: 500
+    final_model_samples_to_save: 100
+    final_model_chains_to_save: 10
+    num_sanity_val_steps: 0
+    conditional: True
+    target: 'ecd_spectrum'
+    guidance_weight: 1.5
+    cond_drop_prob: 0.1
+
+train:
+    n_epochs: 1000
+    batch_size: 64
+    save_model: True
+    lr: 1e-4
+    weight_decay: 1e-12
+
+sample:
+    sample_steps: 500
+    time_distortion: 'polydec'
+    omega: 0.05
+    eta: 0
+
+model:
+    n_layers: 8
+    rrwp_steps: 16
+    extra_features: 'rrwp'
+    
+    hidden_mlp_dims:
+        X: 256
+        E: 128
+        y: 256
+    
+    hidden_dims:
+        dx: 256
+        de: 64
+        dy: 128
+        n_head: 8
+        dim_ffX: 256
+        dim_ffE: 128
+        dim_ffy: 256
+
+    use_clg: False
+    clg:
+        z_dim: 4
+        z_embed_dim: 32
+        clg_hidden_dim: 128
+        time_embed_dim: 32
+        cond_embed_dim: 128
+        raw_cond_dim: 128
+        feedback_scale: 0.1
+        stereo_scale: 5.0
+    
+    use_stereo_channel: True
+    hidden_dim_S: 32
+    dim_ffS: 64
+    stereo_influence_scale: 0.1
+    
+    use_feedback: False
+    stereo_embed_dim: 32
+    
+    # ChiralStereoHead configuration - Ablation: Standard MLP
+    use_chiral_head: True
+    chiral_head:
+        cond_dim: 128
+        inner_dim: 64
+        # Ablation switches
+        ablation_no_odd: False
+        ablation_no_tanh: False
+        ablation_no_gamma: False
+        ablation_standard_mlp: True  # ← Enable ablation: chiral_scale=0
+    
+    lambda_prior: 1.0
+    lambda_stereo: 5.0

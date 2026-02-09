@@ -1,0 +1,13 @@
+# CMCDS-IMB (Imbalanced Chiral Dataset, R:S = 7:3) Configuration
+name: 'cmcds_imb'
+datadir: 'data/cmcds_imb/clean'   # Use clean subdirectory
+remove_h: True              # Remove hydrogen atoms (recommended for efficiency)
+aromatic: True              # Support aromatic bonds
+random_subset: null
+pin_memory: False
+compute_fcd: True           # Compute FCD scores for evaluation
+
+# Condition vector configuration
+# Note: cmcds_imb uses legacy format files (ecd_*.bin), requires special handling
+cond_dim: 224               # Original 224 dims (different from cmcds/augmented)
+# Experiment 1 is unconditional generation, cond_dim does not affect results

@@ -1,0 +1,13 @@
+# CMCDS (Chiral Molecule Conditional Dataset for Spectra) Configuration
+name: 'cmcds'
+datadir: 'data/cmcds/augmented'  # Use augmented dataset (with enantiomers)
+remove_h: True              # Remove hydrogen atoms (recommended for efficiency)
+aromatic: True              # Support aromatic bonds
+random_subset: null
+pin_memory: False
+compute_fcd: True           # Compute FCD scores for evaluation
+
+# Condition vector configuration
+cond_dim: 128               # Use only last 128 dims (enantiomer-discriminative features)
+# Original 224 dims = first 96 dims (shared by R/S) + last 128 dims (enantiomer-discriminative)
+# Already truncated to last 128 dims during data loading

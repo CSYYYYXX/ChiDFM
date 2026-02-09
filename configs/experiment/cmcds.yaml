@@ -1,0 +1,110 @@
+# @package _global_
+# CMCDS Experiment Configuration for Conditional Molecular Generation
+
+defaults:
+    - override /dataset: cmcds
+    - override /model: discrete
+    - override /train: train_default
+    - override /sample: sample_default
+
+general:
+    name: 'cmcds'
+    gpus: 1
+    wandb: 'online'
+    resume: null
+    test_only: null
+    check_val_every_n_epochs: 50
+    sample_every_val: 1
+    samples_to_generate: 100
+    samples_to_save: 20
+    chains_to_save: 5
+    final_model_samples_to_generate: 500
+    final_model_samples_to_save: 100
+    final_model_chains_to_save: 10
+    num_sanity_val_steps: 0   # Disable validation sampling before training
+    # Conditional generation settings (Phase E)
+    conditional: True
+    target: 'ecd_spectrum'   # ECD spectrum as condition
+    guidance_weight: 1.5     # Classifier-free guidance weight (CFG)
+    cond_drop_prob: 0.1      # Probability of dropping condition during training
+
+train:
+    n_epochs: 3000
+    batch_size: 64
+    save_model: True
+    lr: 1e-4
+    weight_decay: 1e-12
+
+sample:
+    sample_steps: 500        # Consistent with QM9
+    time_distortion: 'polydec'
+    omega: 0.05              # Target guidance strength
+    eta: 0                   # Stochasticity
+
+model:
+    n_layers: 8
+    rrwp_steps: 16
+    extra_features: 'rrwp'
+    
+    # Hidden dimensions for MLP heads
+    hidden_mlp_dims:
+        X: 256
+        E: 128
+        y: 256
+    
+    # Transformer dimensions
+    hidden_dims:
+        dx: 256
+        de: 64
+        dy: 128              # Increased for 224-dim condition
+        n_head: 8
+        dim_ffX: 256
+        dim_ffE: 128
+        dim_ffy: 256
+
+    # CLG (Chiral Latent Gating) configuration - Phase B
+    # Design: CLG couples local topology h_v, chiral latent variable z_v, condition embedding e_c, time embedding τ(t)
+    # Note: When use_chiral_head=True, CLG should be set to False, otherwise feedback may break odd symmetry
+    use_clg: False          # Disabled CLG (not needed in ChiralStereoHead mode)
+    clg:
+        z_dim: 4              # Dimension of chiral latent z_v
+        z_embed_dim: 32       # Dimension of z embedding
+        clg_hidden_dim: 128   # Hidden dimension of CLG MLP (increased for better capacity)
+        time_embed_dim: 32    # Dimension of time embedding
+        cond_embed_dim: 128   # Internal condition embedding dimension (increased from 64)
+        raw_cond_dim: 128     # Raw ECD condition dimension (last 128 dims for enantiomer-discriminative features)
+        feedback_scale: 0.1   # Scale factor for feedback features (for training stability)
+        stereo_scale: 5.0     # Scale factor for stereo_bias (amplifies CLG's chirality control)
+                              # Theoretical analysis: scale>=5 can achieve 95%+ chirality control accuracy
+    
+    # ========================================
+    # Stereo Channel configuration (recommended design)
+    # ========================================
+    # When use_stereo_channel=True:
+    #   1. S_t participates as an independent channel in Transformer self-attention (XESy Transformer)
+    #   2. S has an independent update path in each Transformer layer
+    #   3. S <-> X bidirectional coupling: S influences attention, X aggregates to update S
+    #   4. This is the recommended approach for chiral molecular generation
+    use_stereo_channel: True   # Enable full S channel (recommended)
+    hidden_dim_S: 32           # S channel hidden dimension
+    dim_ffS: 64                # S channel FFN dimension
+    stereo_influence_scale: 0.1  # Influence weight of S on X (smaller = less influence, preserves topology quality)
+    
+    # Legacy: old bidirectional coupling method (deprecated, ignored when use_stereo_channel=True)
+    use_feedback: False        # Legacy design: S concatenated to X input
+    stereo_embed_dim: 32       # Legacy design: Stereo embedding dimension
+    
+    # ChiralStereoHead - architectural-level odd symmetry configuration (recommended design)
+    # When use_chiral_head=True:
+    #   - Uses ChiralStereoHead to replace mlp_out_S + CLG stereo_bias
+    #   - Architecturally guarantees P(R|c) = P(S|-c)
+    #   - No additional contrastive loss or supervision needed
+    #   - score_S = -score_R, naturally ensuring odd symmetry
+    use_chiral_head: True    # Enable ChiralStereoHead (architectural-level odd symmetry)
+    chiral_head:
+        cond_dim: 128         # Condition dimension (last 128 dims of ECD)
+        inner_dim: 64         # Internal projection dimension
+    
+    # Z Prior configuration - Phase D
+    lambda_prior: 1.0       # Weight for prior loss L_prior (increased from 0.1)
+    lambda_stereo: 5.0      # Weight for stereo loss (same as Edge)
