@@ -138,15 +138,7 @@ ChiDFM/
 
 ---
 
-## Citation
 
-```bibtex
-@article{cui2026chidfm,
-  title     = {ChiDFM: Chiral-aware Discrete Flow Matching for Molecular Generation},
-  author    = {Cui, Shanyuan},
-  year      = {2026},
-}
-```
 
 ## Acknowledgements
 
